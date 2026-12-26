@@ -68,7 +68,7 @@ func run() int {
 		return exitReady
 	}
 	flags := pflag.NewFlagSet("kube-wait", pflag.ContinueOnError)
-	flags.Usage = func() { fmt.Fprint(os.Stderr, usage, flags.FlagUsages()) }
+	flags.Usage = func() { fmt.Fprint(os.Stdout, usage, flags.FlagUsages()) }
 	namespace := flags.StringP("namespace", "n", "default", "namespace of the resources")
 	kubectl := flags.String("kubectl", "kubectl", "kubectl command, for example 'sudo -n k3s kubectl' or 'kubectl --context eridani'")
 	reconcile := flags.Bool("reconcile", false, "sync the Flux sources and the resources first")
@@ -85,7 +85,7 @@ func run() int {
 		host, targets = targets[0], targets[1:]
 	}
 	if len(targets) == 0 {
-		flags.Usage()
+		fmt.Fprint(os.Stderr, usage, flags.FlagUsages())
 		return exitError
 	}
 	if err := validate(host, *namespace, targets); err != nil {
