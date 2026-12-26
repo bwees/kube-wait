@@ -1,6 +1,7 @@
 [tools]
 go = "1.27.5"
 golangci-lint = "2.14.0"
+goreleaser = "2.20.7"
 
 [env]
 CGO_ENABLED = "0"
@@ -16,3 +17,7 @@ run = "go test ./..."
 [tasks.lint]
 description = "Check the format and the code"
 run = ["test -z \"$(gofmt -l .)\"", "go vet ./...", "golangci-lint run"]
+
+[tasks."build:all"]
+description = "Build the binaries for all platforms into dist"
+run = "goreleaser release --snapshot --clean"
