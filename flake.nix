@@ -13,15 +13,21 @@
       ];
     in
     {
-      packages = forAllSystems (system: {
-        default = nixpkgs.legacyPackages.${system}.buildGoModule {
-          pname = "kube-wait";
-          version = self.shortRev or "dev";
-          src = self;
-          vendorHash = "sha256-8wnNnsqPOyyksZXoJ7kmZE7RfkUHp3HRnk2cqyTPRa8=";
-          env.CGO_ENABLED = "0";
-          meta.mainProgram = "kube-wait";
-        };
-      });
+      packages = forAllSystems (
+        system:
+        let
+          pkgs = nixpkgs.legacyPackages.${system};
+        in
+        {
+          default = pkgs.buildGoModule.override { go = pkgs.go_1_27; } {
+            pname = "kube-wait";
+            version = self.shortRev or "dev";
+            src = self;
+            vendorHash = "sha256-8wnNnsqPOyyksZXoJ7kmZE7RfkUHp3HRnk2cqyTPRa8=";
+            env.CGO_ENABLED = "0";
+            meta.mainProgram = "kube-wait";
+          };
+        }
+      );
     };
 }
