@@ -29,7 +29,7 @@ Use a Kustomization as the target, because it applies the changes in Git. A Helm
 
 ## Agent hook
 
-`kube-wait hook` is a `PreToolUse` hook for Claude Code and Codex. It denies `kubectl wait`, `kubectl rollout status`, `kubectl get -w`, `kubectl logs -f`, `kubectl drain`, `flux reconcile` without `--timeout`, `helm --wait`, `watch`, `stern`, `tail -f`, and `sleep` loops that read the cluster. It allows background commands. It also reads commands inside `ssh '...'`. It does not read script files.
+`kube-wait hook` is a `PreToolUse` hook for Claude Code, Codex and Antigravity. It denies `kubectl wait`, `kubectl rollout status`, `kubectl get -w`, `kubectl logs -f`, `kubectl drain`, `flux reconcile` without `--timeout`, `helm --wait`, `watch`, `stern`, `tail -f`, and `sleep` loops that read the cluster. It allows background commands. It also reads commands inside `ssh '...'`. It does not read script files.
 
 The examples do nothing on a machine that does not have `kube-wait`.
 
@@ -65,6 +65,28 @@ Write this to `/etc/codex/hooks.json`. Codex trusts hooks in this file without a
     "PreToolUse": [
       {
         "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "if command -v kube-wait >/dev/null; then kube-wait hook; fi"
+          }
+        ]
+      }
+    ]
+  }
+}
+```
+
+### Antigravity
+
+Write this to `~/.gemini/config/hooks.json`:
+
+```json
+{
+  "kube-wait": {
+    "PreToolUse": [
+      {
+        "matcher": "run_command",
         "hooks": [
           {
             "type": "command",

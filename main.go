@@ -38,7 +38,7 @@ const usage = `kube-wait waits for Kubernetes resources and stops on the first r
   kube-wait hook
 
 Without an SSH host, it runs kubectl on this machine.
-"kube-wait hook" is a PreToolUse hook for Claude Code and Codex. It denies commands that can block after a failure.
+"kube-wait hook" is a PreToolUse hook for Claude Code, Codex and Antigravity. It denies commands that can block after a failure.
 
 It follows Flux objects and workloads to their pods. It prints one line for each change.
 When the resources are not ready, it prints warning events, logs, and the open problems.

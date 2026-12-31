@@ -21,29 +21,53 @@ const (
 	problemEndless   = "This command does not end. Read one time, for example `kubectl logs --tail=100`, or run it in the background."
 )
 
+// Antigravity tells the agent to use this wait for a command that must run in the background.
+const antigravityBackgroundWaitMs = 500
+
+type antigravityDecision struct {
+	Decision string `json:"decision"`
+	Reason   string `json:"reason"`
+}
+
 type decision struct {
 	HookEventName            string `json:"hookEventName"`
 	PermissionDecision       string `json:"permissionDecision"`
 	PermissionDecisionReason string `json:"permissionDecisionReason"`
 }
 
-// Run reads one PreToolUse event of Claude Code or Codex and denies a command that can block.
+// Run reads one PreToolUse event of Claude Code, Codex or Antigravity and denies a command that can block.
 func Run(input io.Reader, output io.Writer) error {
 	var event struct {
 		ToolInput struct {
 			Command         string `json:"command"`
 			RunInBackground bool   `json:"run_in_background"`
 		} `json:"tool_input"`
+		AntigravityCall *struct {
+			Args struct {
+				CommandLine       string
+				IsDaemon          bool
+				WaitMsBeforeAsync int
+			} `json:"args"`
+		} `json:"toolCall"`
 	}
 	if err := json.NewDecoder(input).Decode(&event); err != nil {
 		return fmt.Errorf("decode the hook event: %w", err)
 	}
-	if event.ToolInput.RunInBackground {
+	command, background := event.ToolInput.Command, event.ToolInput.RunInBackground
+	if event.AntigravityCall != nil {
+		args := event.AntigravityCall.Args
+		command = args.CommandLine
+		background = args.IsDaemon || args.WaitMsBeforeAsync <= antigravityBackgroundWaitMs
+	}
+	if background {
 		return nil
 	}
-	problem := findProblem(event.ToolInput.Command)
+	problem := findProblem(command)
 	if problem == "" {
 		return nil
+	}
+	if event.AntigravityCall != nil {
+		return json.NewEncoder(output).Encode(antigravityDecision{Decision: "deny", Reason: problem})
 	}
 	return json.NewEncoder(output).Encode(map[string]decision{"hookSpecificOutput": {
 		HookEventName:            "PreToolUse",

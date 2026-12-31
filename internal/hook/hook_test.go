@@ -52,10 +52,33 @@ func TestFindProblem(t *testing.T) {
 }
 
 func TestRunAllowsBackgroundCommands(t *testing.T) {
+	events := map[string]string{
+		"Claude Code":        `{"tool_input":{"command":"kubectl wait pod/x","run_in_background":true}}`,
+		"Antigravity":        `{"toolCall":{"args":{"CommandLine":"kubectl wait pod/x","WaitMsBeforeAsync":500}}}`,
+		"Antigravity daemon": `{"toolCall":{"args":{"CommandLine":"kubectl logs -f x","WaitMsBeforeAsync":5000,"IsDaemon":true}}}`,
+	}
+	for name, event := range events {
+		t.Run(name, func(t *testing.T) {
+			var output bytes.Buffer
+			if err := Run(strings.NewReader(event), &output); err != nil || output.Len() > 0 {
+				t.Fatalf("got %s, %v", &output, err)
+			}
+		})
+	}
+}
+
+func TestRunDeniesAntigravity(t *testing.T) {
 	var output bytes.Buffer
-	event := `{"tool_input":{"command":"kubectl wait pod/x","run_in_background":true}}`
-	if err := Run(strings.NewReader(event), &output); err != nil || output.Len() > 0 {
-		t.Fatalf("got %s, %v", &output, err)
+	event := `{"toolCall":{"name":"run_command","args":{"CommandLine":"kubectl wait pod/x","WaitMsBeforeAsync":5000}}}`
+	if err := Run(strings.NewReader(event), &output); err != nil {
+		t.Fatal(err)
+	}
+	var result antigravityDecision
+	if err := json.Unmarshal(output.Bytes(), &result); err != nil {
+		t.Fatal(err)
+	}
+	if result != (antigravityDecision{Decision: "deny", Reason: problemWait}) {
+		t.Fatalf("got %+v", result)
 	}
 }
 
